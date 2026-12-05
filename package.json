@@ -1,0 +1,57 @@
+{
+  "name": "@matatbread/matbot-storage-sqlite-profiles",
+  "matbotRuntime": [
+    "node"
+  ],
+  "version": "0.5.3",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "files": [
+    "src"
+  ],
+  "description": "SQLite storage backend (WAL mode) with storage profiles: selected namespaces partitioned per web principal in one database, items shared between profiles, and the `profile_action`/`share` tools. Unprofiled data is the plain SQLite backend's, unchanged.",
+  "keywords": [
+    "matbot",
+    "matbot-plugin",
+    "matbot-storage",
+    "sqlite",
+    "profiles",
+    "llm",
+    "ai",
+    "agent"
+  ],
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --import @matatbread/matbot-host-node/register --test test/*.test.ts",
+    "link-checkout": "sh scripts/link-checkout.sh"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MatAtBread/matbot-storage-sqlite-profiles.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@matatbread/matbot-storage-sqlite": "^0.5.3",
+    "@matatbread/matbot-storage-profiles": "^0.5.3"
+  },
+  "peerDependencies": {
+    "@matatbread/matbot-plugin-api": "^0.5.3",
+    "@matatbread/matbot-core": "^0.5.3"
+  },
+  "devDependencies": {
+    "@matatbread/matbot-plugin-api": "^0.5.3",
+    "@matatbread/matbot-core": "^0.5.3",
+    "@matatbread/matbot-host-node": "^0.5.3",
+    "@matatbread/matbot-storage-filesystem": "^0.5.0",
+    "@types/node": "^24.0.0",
+    "typescript": "6.0.3"
+  }
+}

@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type {
-  FileFilter, FileHandle, FileStore, Notifier, Principal, QueryResult, StorageBackend, Store, StoreQuery,
+  FileFilter, FileHandle, ImplementationOf, Notifier, Principal, QueryResult, StorageBackend, Store, StoreQuery,
   VisibilityQuery,
 } from '@matatbread/matbot-plugin-api';
 import { readOnlyError } from '@matatbread/matbot-plugin-api';
@@ -51,20 +51,20 @@ export function isSQLiteProfiles(backend: unknown): boolean {
  * operations of this process interleave inside one.
  */
 export class SQLiteProfilesBackend implements StorageBackend, ProfileDirectory {
-  readonly fileStore: FileStore;
+  readonly fileStore: ImplementationOf<'MediaStore'>;
 
   private readonly db:        DatabaseSync;
   private readonly router:    ProfileRouter;
   // The stores of what each partition OWNS, per (partition, namespace) and per partition for files.
   // Constructing one creates its table, so they are made once and kept.
   private readonly ownDocs  = new Map<string, Store<Doc>>();
-  private readonly ownFiles = new Map<string, FileStore>();
-  private readonly files    = new Map<string, FileStore>();
+  private readonly ownFiles = new Map<string, ImplementationOf<'MediaStore'>>();
+  private readonly files    = new Map<string, ImplementationOf<'MediaStore'>>();
 
   private constructor(db: DatabaseSync, router: ProfileRouter) {
     this.db     = db;
     this.router = router;
-    const pick  = (): FileStore => this.filesOf(this.router.route(FILES_NS));
+    const pick  = (): ImplementationOf<'MediaStore'> => this.filesOf(this.router.route(FILES_NS));
     this.fileStore = {
       put:       (name, mime, data, opts) => pick().put(name, mime, data, opts),
       putTemp:   (name, mime, data)       => pick().putTemp(name, mime, data),
@@ -247,6 +247,7 @@ export class SQLiteProfilesBackend implements StorageBackend, ProfileDirectory {
         ...(h.sessionId !== undefined ? { sessionId: h.sessionId } : {}),
         ...(h.messageId !== undefined ? { messageId: h.messageId } : {}),
         ...(h.allowed   !== undefined ? { allowed:   h.allowed   } : {}),
+        ...(h.originalName !== undefined ? { originalName: h.originalName } : {}),
       });
       this.router.announce('saved', 'copy', FILES_NS, h.id, targetPart);
     }
@@ -312,7 +313,7 @@ export class SQLiteProfilesBackend implements StorageBackend, ProfileDirectory {
 
   // ── Files ──────────────────────────────────────────────────────────────────────
 
-  private ownFilesOf(part: string): FileStore {
+  private ownFilesOf(part: string): ImplementationOf<'MediaStore'> {
     let store = this.ownFiles.get(part);
     if (store === undefined) {
       store = classified(part === BASE ? new SQLiteFileStore(this.db) : new SQLiteFileStore(this.db, part));
@@ -323,13 +324,13 @@ export class SQLiteProfilesBackend implements StorageBackend, ProfileDirectory {
 
   // The file area `part` reads: its own files and those shared into it, with the same read-only rule as
   // documents. Base is the plain file store, nothing being shared into it.
-  private filesOf(part: string): FileStore {
+  private filesOf(part: string): ImplementationOf<'MediaStore'> {
     if (part === BASE) return this.ownFilesOf(BASE);
     const cached = this.files.get(part);
     if (cached !== undefined) return cached;
 
     const own    = this.ownFilesOf(part);
-    const shared = (id: string): FileStore | undefined => {
+    const shared = (id: string): ImplementationOf<'MediaStore'> | undefined => {
       const owner = this.shareOwner(FILES_NS, part, id);
       return owner === undefined ? undefined : this.ownFilesOf(owner);
     };
@@ -337,7 +338,7 @@ export class SQLiteProfilesBackend implements StorageBackend, ProfileDirectory {
       if (id === undefined || !this.router.isSharedIn(part, FILES_NS, id)) return;
       throw readOnlyError(FILES_NS, id, this.shareOwner(FILES_NS, part, id) ?? BASE);
     };
-    const store: FileStore = {
+    const store: ImplementationOf<'MediaStore'> = {
       put:       async (name, mime, data, opts) => { guard(opts?.id ?? name); return own.put(name, mime, data, opts); },
       putTemp:   async (name, mime, data)       => { guard(name); return own.putTemp(name, mime, data); },
       get:       async id         => (await own.get(id)) ?? (await shared(id)?.get(id)) ?? null,
@@ -354,7 +355,7 @@ export class SQLiteProfilesBackend implements StorageBackend, ProfileDirectory {
 
   // Own files, then each owner's files that are shared in — listed through the owner's store so the filter
   // is the store's own, never a second copy of it.
-  private async *listFiles(own: FileStore, part: string, filter?: FileFilter): AsyncIterable<FileHandle> {
+  private async *listFiles(own: ImplementationOf<'MediaStore'>, part: string, filter?: FileFilter): AsyncIterable<FileHandle> {
     yield* own.list(filter);
     const rows = this.db.prepare(`SELECT id, owner FROM ${SHARE_TABLE} WHERE namespace = ? AND target = ?`)
       .all(FILES_NS, part) as unknown as Array<{ id: string; owner: string }>;

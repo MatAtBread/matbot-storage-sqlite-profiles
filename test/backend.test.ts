@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { FileStore, Store } from '@matatbread/matbot-plugin-api';
+import type { ImplementationOf, Store } from '@matatbread/matbot-plugin-api';
 import { installPrincipalCarrier, isReadOnlyError, runAs } from '@matatbread/matbot-core';
 import { createAlsPrincipalCarrier } from '@matatbread/matbot-host-node';
 import { SQLiteStorageBackend } from '@matatbread/matbot-storage-sqlite';
@@ -25,7 +25,7 @@ async function text(h: { stream(): AsyncIterable<Uint8Array> } | null): Promise<
   return out;
 }
 
-async function ids(files: FileStore): Promise<string[]> {
+async function ids(files: ImplementationOf<'MediaStore'>): Promise<string[]> {
   const out: string[] = [];
   for await (const h of files.list()) out.push(h.id);
   return out.sort();

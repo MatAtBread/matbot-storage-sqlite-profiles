@@ -25,7 +25,7 @@ async function text(h: { stream(): AsyncIterable<Uint8Array> } | null): Promise<
   return out;
 }
 
-async function ids(files: ImplementationOf<'MediaStore'>): Promise<string[]> {
+async function ids(files: ImplementationOf<'FileStore'>): Promise<string[]> {
   const out: string[] = [];
   for await (const h of files.list()) out.push(h.id);
   return out.sort();

@@ -3,7 +3,7 @@
   "matbotRuntime": [
     "node"
   ],
-  "version": "0.6.1",
+  "version": "1.0.0",
   "engines": {
     "node": ">=24.0.0"
   },
@@ -39,18 +39,17 @@
     "access": "public"
   },
   "dependencies": {
-    "@matatbread/matbot-storage-profiles": "^0.6.0",
-    "@matatbread/matbot-storage-sqlite": "^0.6.0"
+    "@matatbread/matbot-storage-profiles": "^1.0.0",
+    "@matatbread/matbot-storage-sqlite": "^1.0.0"
   },
   "peerDependencies": {
-    "@matatbread/matbot-core": "^0.6.0",
-    "@matatbread/matbot-plugin-api": "^0.6.1"
+    "@matatbread/matbot-plugin-api": "^1.0.0"
   },
   "devDependencies": {
-    "@matatbread/matbot-core": "^0.6.0",
-    "@matatbread/matbot-host-node": "^0.6.0",
-    "@matatbread/matbot-plugin-api": "^0.6.1",
-    "@matatbread/matbot-storage-filesystem": "^0.6.0",
+    "@matatbread/matbot-core": "^1.0.0",
+    "@matatbread/matbot-host-node": "^1.0.0",
+    "@matatbread/matbot-plugin-api": "^1.0.0",
+    "@matatbread/matbot-storage-filesystem": "^1.0.0",
     "@types/node": "^24.0.0",
     "typescript": "6.0.3"
   }

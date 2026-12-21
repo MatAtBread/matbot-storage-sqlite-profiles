@@ -1,10 +1,9 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type {
-  FileFilter, FileHandle, ImplementationOf, Notifier, Principal, QueryResult, StorageBackend, Store, StoreQuery,
+  FileHandle, ImplementationOf, Notifier, Principal, QueryResult, StorageBackend, Store, StoreQuery,
   VisibilityQuery,
 } from '@matatbread/matbot-plugin-api';
-import { readOnlyError } from '@matatbread/matbot-plugin-api';
-import { tryCurrentPrincipal } from '@matatbread/matbot-core';
+import { readOnlyError, tryCurrentPrincipal } from '@matatbread/matbot-plugin-api';
 import {
   SQLiteStore, SQLiteFileStore, openDatabase, queryDocs, quoteIdent, classified, TABLE_SUFFIX, PARTITION_SUFFIX,
 } from '@matatbread/matbot-storage-sqlite';
@@ -71,7 +70,7 @@ export class SQLiteProfilesBackend implements StorageBackend, ProfileDirectory {
       get:       id                       => pick().get(id),
       getByName: (name, ns)               => pick().getByName(name, ns),
       delete:    id                       => pick().delete(id),
-      list:      filter                   => pick().list(filter),
+      list:      ()                       => pick().list(),
     };
   }
 
@@ -347,22 +346,22 @@ export class SQLiteProfilesBackend implements StorageBackend, ProfileDirectory {
         if (this.router.isSharedIn(part, FILES_NS, id)) return this.unshareOne(FILES_NS, id, part);
         return own.delete(id);
       },
-      list:      filter           => this.listFiles(own, part, filter),
+      list:      ()               => this.listFiles(own, part),
     };
     this.files.set(part, store);
     return store;
   }
 
-  // Own files, then each owner's files that are shared in — listed through the owner's store so the filter
-  // is the store's own, never a second copy of it.
-  private async *listFiles(own: ImplementationOf<'FileStore'>, part: string, filter?: FileFilter): AsyncIterable<FileHandle> {
-    yield* own.list(filter);
+  // Own files, then each owner's files that are shared in, listed through the owner's store. Core answers a
+  // query from this listing, so a query finds a shared-in file as it finds an own one.
+  private async *listFiles(own: ImplementationOf<'FileStore'>, part: string): AsyncIterable<FileHandle> {
+    yield* own.list();
     const rows = this.db.prepare(`SELECT id, owner FROM ${SHARE_TABLE} WHERE namespace = ? AND target = ?`)
       .all(FILES_NS, part) as unknown as Array<{ id: string; owner: string }>;
     const byOwner = new Map<string, Set<string>>();
     for (const r of rows) byOwner.set(r.owner, (byOwner.get(r.owner) ?? new Set()).add(r.id));
     for (const [owner, ids] of byOwner) {
-      for await (const h of this.ownFilesOf(owner).list(filter)) if (ids.has(h.id)) yield h;
+      for await (const h of this.ownFilesOf(owner).list()) if (ids.has(h.id)) yield h;
     }
   }
 

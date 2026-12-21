@@ -3,14 +3,15 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { ImplementationOf, Store } from '@matatbread/matbot-plugin-api';
-import { installPrincipalCarrier, isReadOnlyError, runAs } from '@matatbread/matbot-core';
-import { createAlsPrincipalCarrier } from '@matatbread/matbot-host-node';
+import type { FileMetaData, ImplementationOf, Store, StoreQuery } from '@matatbread/matbot-plugin-api';
+import { executeQuery } from '@matatbread/matbot-plugin-api/storage-base';
+import { isReadOnlyError, runAs } from '@matatbread/matbot-plugin-api';
+import { installCarriers } from '@matatbread/matbot-host-node';
 import { SQLiteStorageBackend } from '@matatbread/matbot-storage-sqlite';
 import { asProfileDirectory, createShareTool } from '@matatbread/matbot-storage-profiles';
 import { SQLiteProfilesBackend } from '../src/backend.ts';
 
-installPrincipalCarrier(createAlsPrincipalCarrier());
+installCarriers();
 
 type Doc = { id: string; version: string; title?: string; n?: number };
 
@@ -23,6 +24,14 @@ async function text(h: { stream(): AsyncIterable<Uint8Array> } | null): Promise<
   let out = '';
   for await (const c of h.stream()) out += new TextDecoder().decode(c);
   return out;
+}
+
+// A query over the backend's own file store, answered from its listing as core answers one for a store
+// that does not implement `query` itself.
+async function queryFiles(files: ImplementationOf<'FileStore'>, q: StoreQuery): Promise<string[]> {
+  const metas: FileMetaData[] = [];
+  for await (const h of files.list()) metas.push(h);
+  return executeQuery(metas, q).items.map(f => f.id);
 }
 
 async function ids(files: ImplementationOf<'FileStore'>): Promise<string[]> {
@@ -232,9 +241,8 @@ test('files: isolated per profile, shared read-only, unshared by delete, copied 
       assert.deepEqual(await ids(backend.fileStore), ['a.txt', 'own.txt']);
       assert.equal(await text(await backend.fileStore.get('a.txt')), 'alice');
       assert.equal(await text(await backend.fileStore.getByName('a.txt', 'workspace')), 'alice');
-      const filtered: string[] = [];
-      for await (const h of backend.fileStore.list({ namespace: 'workspace' })) filtered.push(h.id);
-      assert.deepEqual(filtered, ['a.txt'], 'a shared-in file is filtered by its owner\'s store');
+      const filtered = await queryFiles(backend.fileStore, { where: { op: 'eq', field: 'namespace', value: 'workspace' } });
+      assert.deepEqual(filtered, ['a.txt'], 'a query finds a shared-in file');
       await assert.rejects(backend.fileStore.put('a.txt', 'text/plain', bytes('x')), isReadOnlyError);
       assert.equal((await backend.ownerOf('files', 'a.txt'))?.id, 'alice');
       await backend.fileStore.delete('a.txt');

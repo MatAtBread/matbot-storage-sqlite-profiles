@@ -7,11 +7,10 @@
   "files": [
     "src"
   ],
-  "description": "SQLite storage backend (WAL mode) with storage profiles: selected namespaces partitioned per web principal in one database, items shared between profiles, and the `profile_action`/`share` tools. Unprofiled data is the plain SQLite backend's, unchanged.",
+  "description": "SQLite storage backend (WAL mode) with storage profiles: selected namespaces partitioned per web principal in one database, items shared between profiles, and the `profile_action`/`share` tools. keywords:matbot-plugin-node",
   "keywords": [
     "matbot",
-    "matbot-plugin",
-    "matbot-node",
+    "matbot-plugin-node",
     "matbot-storage",
     "sqlite",
     "profiles",
